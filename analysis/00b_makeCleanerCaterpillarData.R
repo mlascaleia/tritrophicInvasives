@@ -17,6 +17,9 @@ cc <- cc %>%
   mutate(hostFamily = factor(hostFamily),
          hostNative = factor(hostNative))
 
+# TOTAL CATERPILLARS SAMPLED IS
+nrow(cc)
+
 # establish caterpillar species that are being kept
 cats.good <- table(cc$catSpecies, cc$hostNative) %>%
   as.data.frame() %>%
@@ -40,6 +43,9 @@ cc <- cc %>%
 
 # Now clarify what happened to all the caterpillars for
 # the parasitoid and pupal mass models
+
+# summary for methods
+table(cc$fate)
 
 # stands for emerged, pUpal, overwintered, photographed, prepupal, and likely prepupal
 cc$fate[cc$fate %in% c("E", "U", "OW", "P", "P ", "PP", "LPP")] <- "pupal"
