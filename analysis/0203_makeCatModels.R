@@ -16,7 +16,7 @@ m2 <- update(m1, . ~ . - hostNative:hostFamily) # additive, keep random structur
 
 aic.ge <- bbmle::AICctab(m1, m2, base = T) # m2 wins and gets the m.ge mantle
 m.ge <- m2
-rm(list = ls(pattern = "^m[[:digit:]]$"))
+# rm(list = ls(pattern = "^m[[:digit:]]$"))
 
 # nothing more needs to be done since an additive model won (no interactions to explore)
 
@@ -35,7 +35,7 @@ t2 <- update(t1, . ~ . - hostNative:hostFamily) # additive
 
 aic.toid <- bbmle::AICctab(t1, t2, base = T) # additive wins
 m.toid <- t2
-rm(list = ls(pattern = "^t[[:digit:]]$"))
+# rm(list = ls(pattern = "^t[[:digit:]]$"))
 
 # no interaction to explore so only single test kept
 gl.toid <- glht(m.toid, linfct = c("hostNativenative = 0"))
@@ -52,7 +52,7 @@ p2 <- update(p1, . ~ . - hostNative:hostFamily) # additive
 aic.pupa <- bbmle::AICctab(p1, p2, base = T)
 
 m.pupa <- p1 # set to the winner
-rm(list = ls(pattern = "^p[[:digit:]]$"))
+# rm(list = ls(pattern = "^p[[:digit:]]$"))
 
 ee.pupa <- emmeans(m.pupa, pairwise ~ hostNative)
 gl.pupa <- glht(m.pupa, linfct = fam.tests)
@@ -70,7 +70,7 @@ w2 <- update(w1, . ~ . - hostNative:hostFamily)
 aic.pw <- bbmle::AICctab(w1, w2, base = TRUE)
 
 m.pw <- w1 # set to the winner
-rm(list = ls(pattern = "^w[[:digit:]]$"))
+# rm(list = ls(pattern = "^w[[:digit:]]$"))
 
 ee.pw <- emmeans(m.pw, pairwise ~ hostNative)
 gl.pw <- glht(m.pw, linfct = fam.tests)
@@ -87,7 +87,7 @@ d2 <- update(d1, . ~ . - hostNative:hostFamily)
 
 aic.death <- bbmle::AICctab(d1, d2, base = TRUE)
 m.death <- d1 # set to the winner
-rm(list = ls(pattern = "^d[[:digit:]]$"))
+# rm(list = ls(pattern = "^d[[:digit:]]$"))
 
 ee.death <- emmeans(m.death, pairwise ~ hostNative)
 gl.death <- glht(m.death, linfct = fam.tests)

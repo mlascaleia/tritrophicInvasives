@@ -21,6 +21,13 @@ cat.models <- c(ge    = "Growth efficiency",
 # models where the interaction won (get emmeans + family contrasts)
 int.models <- c("pupa", "pw", "death")
 
+# additive vs interaction pairs, for the likelihood-ratio test of the interaction
+int.pairs <- list(ge    = c("m2", "m1"),
+                  toid  = c("t2", "t1"),
+                  pupa  = c("p2", "p1"),
+                  pw    = c("w2", "w1"),
+                  death = c("d2", "d1"))
+
 # models with no AIC table: object name -> section title
 field.models <- c(m.tf.wasps = "Pan traps: wasps",
                   m.tf.flies = "Pan traps: flies",
@@ -38,6 +45,7 @@ outputs <- list()
 for (x in names(cat.models)) {
   sec <- list("AICc"       = get(paste0("aic.", x)),
               "Best model" = summary(get(paste0("m.", x))))
+  sec[["Interaction LRT"]] <- anova(get(int.pairs[[x]][1]), get(int.pairs[[x]][2]))
   if (x %in% int.models) {
     sec[["emmeans"]]          <- get(paste0("ee.", x))
     sec[["Family contrasts"]] <- summary(get(paste0("gl.", x)),
