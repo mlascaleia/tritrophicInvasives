@@ -396,6 +396,12 @@ tdfig
 ggsave("figures/bigOne_td.png", plot = tdfig, height = 8, width = 11, unit = "in")
 
 # 5. network figure ####
+# Replaces everything in 06_makeFigures.R from "# 5. network figure ####"
+# down to (not including) "# 6. caterpillar tables + checks ####".
+# Section 6 needs no change: spec.low and cc.bip keep the same names.
+#
+# Species, families, colors and labels are now looked up by code, so the
+# figure adapts when species enter or leave cats.good. Same look as before.
 
 library(bipartite)
 
@@ -408,7 +414,7 @@ cc.bip <- cc %>%
   mutate(treeSpecies = ifelse(treeSpecies %in% c("VIBOP", "SAMCA"),
                               "VIBDE", treeSpecies)) %>%
   group_by(catSpecies, treeSpecies) %>%
-  summarise(total = n()) %>%
+  summarise(total = n(), .groups = "drop") %>%
   pivot_wider(id_cols = catSpecies,
               names_from = treeSpecies,
               values_from = total,
@@ -417,83 +423,108 @@ cc.bip <- cc %>%
   as.matrix() %>%
   log1p()
 
-# plants: family (1 = Caprifoliaceae, 2 = Rosaceae, 3 = Oleaceae), native (1/0)
-spec <- c("FRAAM", "LIGOB",
-          "MALXX", "PRUSE", "ROSMU",
-          "VIBAC", "VIBDI",
-          "VIBLE", "CRAXX", "LONMO",
-          "RUBXX", "VIBPL", "VIBDE",
-          "AMEXX", "VIBSI")
-fam <- c(3,3,
-         2,2,2,
-         1,1,
-         1,2,1,
-         2,1,1,
-         2,1)
-nat <- c(1,0,
-         0,1,0,
-         1,0,
-         1,1,0,
-         1,0,1,
-         1,0)
-
-spec.high <- data.frame(treeSpecies = spec,
-                        hostFamily = fam,
-                        hostNative = nat) %>%
-  arrange(hostFamily, -hostNative, treeSpecies)
-
-spec.high$color <- c(rep("#020887", 3),
-                     rep("#585A87", 4),
-                     rep("#840032", 4),
-                     rep("#844D5F", 2),
-                     rep("#FFA630", 1),
-                     "#F1D7B5")
-
-# caterpillars and their families
-catso <- c("ACHADI", "ACROSU", "BISTBE", "CAMPPE", "CATOUL", "CROCNO",
-           "ECTRCR", "ELAPVE", "ENNOSU", "EUPIMI", "EUPISW", "EUPSXX", "EUTRCL",
-           "HETEGU", "HIMEFI", "HYPAUN", "HYPESC", "IRIDEP", "IRIDLA", "LAMBFI",
-           "LITHXX", "LOMOVE", "MELACA", "MESORU", "MORRCO", "MORRLA", "NEMARE",
-           "ORGYLE", "ORTHRU", "PALEVE", "PALTAN", "PROCLI", "PROTPO", "PSEUCY",
-           "SCHIUN", "ZALEHO", "ZALEXX", "ZANCXX")
-
-fam.cat <- c("n", "n", "g", "g", "e", "n",
-             "g", "n", "g", "g", "g", "n", "g",
-             "not", "n", "g", "e", "g", "g", "g",
-             "n", "g", "g", "g", "n", "n", "g",
-             "e", "n", "g", "n", "g", "g", "d",
-             "not", "e", "e", "n")
-
-spec.low <- data.frame(catSpecies = catso,
-                       catFamily = fam.cat) %>%
-  arrange(catFamily, catSpecies)
-
-spec.low$colors <- c(
-  "#152F15",
-  rep("#31572C", 5),
-  rep("#4F772D", 18,),
-  rep("#90A955", 12,),
-  rep("#ECF39E", 2)
+# plants: family (1 = Caprifoliaceae, 2 = Rosaceae, 3 = Oleaceae), native (1/0),
+# label, and color (one color per family x native/exotic, as before)
+plants <- tribble(
+  ~treeSpecies, ~hostFamily, ~hostNative, ~label,
+  "VIBAC",      1,           1,           "V. acerifolium",
+  "VIBDE",      1,           1,           "V. dentatum",
+  "VIBLE",      1,           1,           "V. lentago",
+  "LONMO",      1,           0,           "L. morrowii",
+  "VIBDI",      1,           0,           "V. dillitatum",
+  "VIBPL",      1,           0,           "V. plicatum",
+  "VIBSI",      1,           0,           "V. sieboldii",
+  "AMEXX",      2,           1,           "Amelanchier",
+  "CRAXX",      2,           1,           "Crataegus",
+  "PRUSE",      2,           1,           "P. serotina",
+  "RUBXX",      2,           1,           "Rubus",
+  "MALXX",      2,           0,           "Malus",
+  "ROSMU",      2,           0,           "R. multiflora",
+  "FRAAM",      3,           1,           "F. americanum",
+  "LIGOB",      3,           0,           "L. obtusifolium"
 )
+
+plant.cols <- c("1_1" = "#020887", "1_0" = "#585A87",
+                "2_1" = "#840032", "2_0" = "#844D5F",
+                "3_1" = "#FFA630", "3_0" = "#F1D7B5")
+
+# keep only plants that have caterpillars in the network
+spec.high <- plants %>%
+  filter(treeSpecies %in% colnames(cc.bip)) %>%
+  arrange(hostFamily, -hostNative, treeSpecies) %>%
+  mutate(color = plant.cols[paste(hostFamily, hostNative, sep = "_")])
+
+# any plant in the data but missing from the table above shows up here
+setdiff(colnames(cc.bip), plants$treeSpecies) # should print character(0)
+
+# caterpillars: family letter and label, by code
+# d = Drepanidae, e = Erebidae, g = Geometridae, n = Noctuidae,
+# not = Notodontidae; others in case new species enter
+cat.info <- tribble(
+  ~catSpecies, ~catFamily, ~label,
+  "PSEUCY", "d",   "Pseu. cy.",
+  "CATOUL", "e",   "Cato. ul.",
+  "HYPESC", "e",   "Hype. sc.",
+  "ORGYLE", "e",   "Orgy. le.",
+  "PYRRIS", "e",   "Pyrr. is.",
+  "ZALEHO", "e",   "Zale ho.",
+  "ZALEXX", "e",   "Zale lu.",
+  "ANTETH", "g",   "Ante. th.",
+  "BISTBE", "g",   "Bist. be.",
+  "CAMPPE", "g",   "Camp. pe.",
+  "ECTRCR", "g",   "Ectr. cr.",
+  "ENNOSU", "g",   "Enno. su.",
+  "EUPIMI", "g",   "Eupi. mi.",
+  "EUPISW", "g",   "Eupi. sw.",
+  "EUTRCL", "g",   "Eutr. cl.",
+  "HYPAUN", "g",   "Hypa. un.",
+  "IRIDEP", "g",   "Irid. ep.",
+  "IRIDLA", "g",   "Irid. la.",
+  "LAMBFI", "g",   "Lamb. fi.",
+  "LOMOSE", "g",   "Lomo. se.",
+  "LOMOVE", "g",   "Lomo. ve.",
+  "MELACA", "g",   "Mela. ca.",
+  "MESORU", "g",   "Meso. ru.",
+  "METAHY", "g",   "Meta. hy.",
+  "NEMARE", "g",   "Nema. re.",
+  "PALEVE", "g",   "Pale. ve.",
+  "PROCLI", "g",   "Proc. li.",
+  "PROTPO", "g",   "Prot. po.",
+  "ACHADI", "n",   "Acha. di.",
+  "ACROCL", "n",   "Acro. cl.",
+  "ACROIN", "n",   "Acro. in.",
+  "ACROSU", "n",   "Acro. su.",
+  "CROCNO", "n",   "Croc. no.",
+  "ELAPVE", "n",   "Elap. ve.",
+  "EUPSXX", "n",   "Eups.",
+  "HIMEFI", "n",   "Hime. fi.",
+  "LITHXX", "n",   "Lith.",
+  "MORRCO", "n",   "Morr. co.",
+  "MORRLA", "n",   "Morr. la.",
+  "ORTHRU", "n",   "Orth.",
+  "PALTAN", "n",   "Palt. an.",
+  "ZANCXX", "n",   "Zanc.",
+  "HETEGU", "not", "Hete. gu.",
+  "SCHIBA", "not", "Schi. ba.",
+  "SCHIUN", "not", "Schi. un."
+)
+
+cat.cols <- c(d = "#152F15", e = "#31572C", g = "#4F772D",
+              n = "#90A955", not = "#ECF39E")
+
+# any network caterpillar missing from the table above shows up here
+setdiff(rownames(cc.bip), cat.info$catSpecies) # should print character(0)
+
+spec.low <- cat.info %>%
+  filter(catSpecies %in% rownames(cc.bip)) %>%
+  arrange(catFamily, catSpecies) %>%
+  mutate(colors = cat.cols[catFamily]) %>%
+  as.data.frame()
 
 cc.bip <- cc.bip[spec.low$catSpecies, spec.high$treeSpecies]
 
-catlabs <- c("Pseu. cy.", "Cato. ul.", "Hype. sc.", "Orgy. le.",
-             "Zale ho.", "Zale lu.", "Bist. be.", "Camp. pe.", "Ectr. cr.",
-             "Enno. su.", "Eupi. mi.", "Eupi. sw.", "Eutr. cl.", "Hypa. un.",
-             "Irid. ep.", "Irid. la.", "Lamb. fi.", "Lomo. ve.", "Mela. ca.",
-             "Meso. ru.", "Nema. re.", "Pale. ve.", "Proc. li.", "Prot. po.",
-             "Acha. di.", "Acro. su.", "Croc. no.", "Elap. ve.", "Eups.", "Hime. fi.",
-             "Lith.", "Morr. co.", "Morr. la.", "Orth.", "Palt. an.",
-             "Zanc.", "Hete. gu.", "Schi. un.")
-
-row.names(cc.bip) <- catlabs
-
-tlabs <- c("V. acerifolium", "V. dentatum", "V. lentago", "L. morrowii", "V. dillitatum",
-           "V. plicatum", "V. sieboldii", "Amelanchier", "Crataegus", "P. serotina", "Rubus",
-           "Malus", "R. multiflora", "F. americanum", "L. obtusifolium")
-
-colnames(cc.bip) <- tlabs
+row.names(cc.bip) <- spec.low$label
+colnames(cc.bip) <- spec.high$label
 
 # not saved automatically; wrap in png() ... dev.off() to save
 par(font = 3)
@@ -501,7 +532,7 @@ par(font = 3)
 plotweb(cc.bip,
         method = "normal",
         col.high = spec.high$color,
-        col.low = spec.low$color,
+        col.low = spec.low$colors,
         text.rot = 90,
         labsize =  1.8,
         text.high.col="grey99",
@@ -510,6 +541,7 @@ plotweb(cc.bip,
         bor.col.interaction ="grey99",
         bor.col.low="grey99",
         ybig = 1.1)
+
 
 # 6. caterpillar tables + checks ####
 
