@@ -127,23 +127,34 @@ pwp2 <- pwp %>%
 
 # anyway, I can't believe I have to do this but I need to establish families
 # for the summary stats section
+# writing it out for all possible species since some may get dropped but can still exist here
 
 cats.good$catSpecies
-fams <- c("No", "Ac", "Ge", "Ge", "Er", "No", "Ge", "No", "Ge", "Ge", "Ge",
-          "No", "Ge", "Nt", "No", "Ge", "Er", "Ge", "Ge", "Ge", "No", "Ge",
-          "Ge", "Ge", "No", "No", "Ge", "Er", "No", "Ge", "No", "Ge", "Ge",
-          "Dr", "Er", "Nt", "Er", "Er", "He")
-cats.good$fam <- fams
+fam.lookup <- c(ACHADI = "No", ACROSU = "Ac", ACROCL = "Ac", ACROIN = "Ac",
+                ANTETH = "Ge", BISTBE = "Ge", CALLDR = "Ur", CAMPPE = "Ge",
+                CATOUL = "Er", CERAUN = "Sp", CROCNO = "No", ECTRCR = "Ge",
+                ELAPVE = "No", ENNOSU = "Ge", EUPIMI = "Ge", EUPISW = "Ge",
+                EUPSXX = "No", EUTRCL = "Ge", GEINBU = "Pt", HETEGU = "Nt",
+                HIMEFI = "No", HYPAUN = "Ge", HYPESC = "Er", IRIDEP = "Ge",
+                IRIDLA = "Ge", LAMBFI = "Ge", LITHXX = "No", LOMOSE = "Ge",
+                LOMOVE = "Ge", MELACA = "Ge", MESORU = "Ge", METAHY = "Ge",
+                MORRCO = "No", MORRLA = "No", NEMARE = "Ge", ORGYLE = "Er",
+                ORTHRU = "No", PALEVE = "Ge", PALTAN = "No", PAONEX = "Sp",
+                PAPIGL = "Pa", PROCLI = "Ge", PROTPO = "Ge", PSEUCY = "Dr",
+                PYRRIS = "Er", SCHIBA = "Nt", SCHIUN = "Nt", TOLVE = "La",
+                ZALEHO = "Er", ZALEXX = "Er", ZANCXX = "He")
+cats.good$fam <- fam.lookup[as.character(cats.good$catSpecies)]
+cats.good$catSpecies[is.na(cats.good$fam)] # should print nothing
 
 cats.good %>%
   group_by(fam) %>%
   summarise(total = sum(native) + sum(exotic)) %>%
-  mutate(prop = total/1114)
+  mutate(prop = total/nrow(cc))
 
 cc %>% 
   group_by(fate) %>%
   summarise(total = n()) %>%
-  mutate(prop = total/1114)
+  mutate(prop = total/nrow(cc))
 
 
 
