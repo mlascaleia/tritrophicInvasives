@@ -213,7 +213,7 @@ cc$catSpecies[cc$catSpecies %in% "ZALEPG"] <- "CATOUL"
 cc$catSpecies[cc$catSpecies %in% "ZALEXX" &
                 cc$date < 616 &
                 cc$hostFamily %in% "Rosaceae" &
-                !is.na(cc$catSpecies)] <- "ZALEHO"
+                !is.na(cc$catSpecies)] <- "CATOUL"
 
 # Fix a known error where multiple issues combined
 # (I believe this is actually an R. meadii found on B. thunbergii)
