@@ -26,6 +26,11 @@ cats <- cats %>%
   rename(date = DATE) %>%
   dplyr::select(-collected., -X)
 
+# add the modified IDs for 2022 (caterpillars reidentified post-collection)
+cats$changeID[cats$changeID %in% "LOMOVE?"] <- "LOMOVE"
+cats$changeID <- toupper(trimws(cats$changeID)) 
+cats$changeID[is.na(cats$changeID)] <- ""
+
 # fix small spelling error in loaded 2021 data
 cwbb$hostFamily[cwbb$hostFamily %in% "Roseaceae"] <- "Rosaceae"
 

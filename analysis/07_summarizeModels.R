@@ -54,6 +54,9 @@ for (x in names(cat.models)) {
   outputs[[cat.models[[x]]]] <- sec
 }
 
+# non-significant toid-by-family
+outputs[["Parasitism"]][["emmeans (probabilities)"]] <- ee.toid
+
 for (x in names(field.models)) {
   outputs[[field.models[[x]]]] <- list("Model" = summary(get(x)))
 }

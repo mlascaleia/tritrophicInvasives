@@ -41,6 +41,7 @@ m.toid <- t2
 gl.toid <- glht(m.toid, linfct = c("hostNativenative = 0"))
 summary(m.toid)
 summary(gl.toid)
+ee.toid <- emmeans(m.toid, pairwise ~ hostNative, type = "response")
 
 # pupation (survivalish) model ####
 
