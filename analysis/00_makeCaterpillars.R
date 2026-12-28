@@ -30,6 +30,8 @@ cats <- cats %>%
 cats$changeID[cats$changeID %in% "LOMOVE?"] <- "LOMOVE"
 cats$changeID <- toupper(trimws(cats$changeID)) 
 cats$changeID[is.na(cats$changeID)] <- ""
+cats$catSpecies[cats$changeID != ""] <- cats$changeID[cats$changeID != ""]
+cats <- cats[!cats$catSpecies %in% "SAWFLY", ]
 
 # fix small spelling error in loaded 2021 data
 cwbb$hostFamily[cwbb$hostFamily %in% "Roseaceae"] <- "Rosaceae"
@@ -205,8 +207,9 @@ cc$transect[cc$catNum %in% c(2224, 2225, 2228)] <- 359
 cc$transect[cc$transect %in% ""] <- 145
 cc$transect[is.na(cc$transect)] <- 321
 
-# Many Zale were rechecked and IDed as Z. horribilis
-
+# Many Zale were rechecked and IDed as Catocala utrionia
+# historically I had accidentally said Zale horrida but that was also wrong
+cc$catSpecies[cc$catSpecies %in% "ZALEPG"] <- "CATOUL"
 cc$catSpecies[cc$catSpecies %in% "ZALEXX" &
                 cc$date < 616 &
                 cc$hostFamily %in% "Rosaceae" &
