@@ -4,10 +4,11 @@
 # sections:
 #   0. initialize
 #   1. helpers (split violin, p-value labels, panel data, panel plot, model curves)
-#   2. bottom-up figure: growth efficiency, pupation, pupal weight -> figures/bigOne_bu.png
-#   3. mortality figure: death from all causes -> figures/mortality.png
-#   4. top-down figure: parasitism, pan traps, clay decoys -> figures/bigOne_td.png
-#   5. network figure (bipartite)
+#   2. Figure 3, bottom-up: growth efficiency, pupation, pupal mass -> figures/figure3_bottomUp.png
+#   3. Figure 2, mortality: death from all causes -> figures/figure2_mortality.png
+#   4. Figure 4, top-down: parasitism, pan traps, clay decoys -> figures/figure4_topDown.png
+#      (panel D is a photo: save it as figures/decoyPhoto.jpg and it gets added)
+#   5. Figure 1, network (bipartite) -> figures/figure1_network.png
 #   6. caterpillar tables + checks -> figures/catTable.csv, figures/catTable2.csv
 #   7. presentation versions (black backgrounds, all commented out)
 
@@ -68,9 +69,9 @@ geom_split_violin <- function(mapping = NULL, data = NULL, stat = "ydensity", po
 
 # p-value labels ####
 
-# "*p* < 0.001" or "*p* = 0.012"
+# "*P* < 0.001" or "*P* = 0.012"
 fmt_p <- function(p) {
-  ifelse(p < 0.001, "*p* < 0.001", paste0("*p* = ", round(p, 3)))
+  ifelse(p < 0.001, "*P* < 0.001", paste0("*P* = ", round(p, 3)))
 }
 
 # overall native vs exotic p from emmeans
@@ -222,7 +223,7 @@ curve_fit <- function(model, grid, xvar = "ratio", offset = 0) {
              upr = eta + 1.96 * se)
 }
 
-# 2. bottom-up figure ####
+# 2. bottom-up figure (Figure 3) ####
 
 # growth efficiency ####
 # response is ge with the year and initial-weight effects removed
@@ -259,7 +260,7 @@ bp2
 
 fd.pw <- fig_data(pwp2, "pWeight", m.pw, gl.pw)
 
-vio2 <- plot_fig(fd.pw, "Residual pupal weight (g)", violin = T, violin.width = 1.2) +
+vio2 <- plot_fig(fd.pw, "Residual pupal mass (g)\n", violin = T, violin.width = 1.2) +
   theme(axis.text.x = element_blank())
 
 vio2
@@ -270,13 +271,16 @@ bu1 <- vio1 + theme(axis.text.x = element_markdown(size = 22))
 bu2 <- vio2
 bu3 <- bp2
 
-bufig <- bu1/bu3/bu2
+# A = growth efficiency, B = pupation, C = pupal mass
+bufig <- bu1/bu3/bu2 +
+  plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(size = 20, face = "bold", family = "serif"))
 
 bufig
 
-ggsave("figures/bigOne_bu.png", plot = bufig, height = 11, width = 8.5, unit = "in")
+ggsave("figures/figure3_bottomUp.png", plot = bufig, height = 11, width = 8.5, unit = "in")
 
-# 3. mortality figure ####
+# 3. mortality figure (Figure 2) ####
 
 fd.death <- fig_data(cc[cc$isMissing == 0, ], "isDeceased", m.death, gl.death)
 
@@ -288,16 +292,16 @@ bp.death <- plot_fig(fd.death, "Residual total mortality rate\n") +
 
 bp.death
 
-ggsave("figures/mortality.png", plot = bp.death, height = 4, width = 8.5, unit = "in")
+ggsave("figures/figure2_mortality.png", plot = bp.death, height = 4, width = 8.5, unit = "in")
 
-# 4. top-down figure ####
+# 4. top-down figure (Figure 4) ####
 
 # parasitism ####
 # additive model won, so only an overall p
 
 fd.toid <- fig_data(toidest, "isToid", m.toid)
 
-bp1 <- plot_fig(fd.toid, "Residual Parasitoid Emergence Rate\n") +
+bp1 <- plot_fig(fd.toid, "Residual emergence rate\n") +
   scale_x_discrete(position = "top") +
   ggtitle("Parasitoid emergence rate") +
   theme(plot.title = element_text(size = 18, face = "italic"),
@@ -311,6 +315,10 @@ bp1
 
 rat <- seq(min(td.mush$ratio), max(td.mush$ratio), by = 0.01)
 off.days <- log(mean(td.mush$daysOut))
+
+# where exotic and native volume are actually equal on the scaled axis
+# (ratio is scale(vol.exo - vol.nat), so a difference of 0 isn't at 0)
+eq.tf <- -attr(td.mush$ratio, "scaled:center")/attr(td.mush$ratio, "scaled:scale")
 
 curve.w <- curve_fit(m.tf.wasps, rat, offset = off.days) %>%
   mutate(across(c(fit, lwr, upr), exp))
@@ -339,20 +347,21 @@ tf <- ggplot(data = td.mush, aes(x = ratio, y = flies)) +
   ylab("Parasitoids captured\n") +
   xlab("\nVegetation provenance") +
   ggtitle("Adult parasitoid abundance") +
-  scale_x_continuous(breaks = c(-2.5, -.5, 1.5),
+  scale_x_continuous(breaks = eq.tf + c(-2, 0, 2),
                      labels = c("more\nnative", "equal", "more\nexotic")) +
   scale_y_continuous(trans = "log1p", breaks = c(0, 1, 5, 10, 20)) +
   theme(legend.position = "none",
         text = element_text(size = 18),
         plot.title = element_text(size = 18, face = "italic"),
         axis.ticks.x = element_blank(),
-        axis.line.y = element_line(),
-        axis.text.x = element_blank(),
-        axis.title.x = element_blank())
+        axis.line.y = element_line())
 
 tf
 
 # clay decoys ####
+# scaled separately from the pan traps, so "equal" is in a slightly different spot
+eq.clay <- -attr(clays$ratio, "scaled:center")/attr(clays$ratio, "scaled:scale")
+
 clay.fig <- clays %>%
   mutate(ratio = as.numeric(ratio)) %>%
   group_by(block, trap) %>%
@@ -377,7 +386,7 @@ clayplot <- ggplot(data = clay.fig, aes(x = ratio, y = struck)) +
   theme_tufte() +
   ylab("Proportion attacked\n") +
   xlab("\nVegetation provenance") +
-  scale_x_continuous(breaks = c(-2.25, -.5, 1.25),
+  scale_x_continuous(breaks = eq.clay + c(-1.5, 0, 1.5),
                      labels = c("more\nnative", "equal", "more\nexotic")) +
   ggtitle("Bird attacks") +
   theme(text = element_text(size = 18),
@@ -389,21 +398,27 @@ clayplot
 
 # assemble and save ####
 
-tdfig <- (bp1/plot_spacer())|(tf/clayplot)
+# A = parasitism, B = pan traps, C = clay decoys, D = photo of attacked decoys
+# without the photo, D's spot stays blank
+if (file.exists("figures/decoyPhoto.jpg")) {
+  photo <- wrap_elements(plot = grid::rasterGrob(jpeg::readJPEG("figures/decoyPhoto.jpg")))
+} else {
+  photo <- plot_spacer()
+  message("no figures/decoyPhoto.jpg, so Figure 4 has no panel D")
+}
+
+tdfig <- bp1 + tf + clayplot + photo +
+  plot_layout(ncol = 2) +
+  plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(size = 20, face = "bold", family = "serif"))
 
 tdfig
 
-ggsave("figures/bigOne_td.png", plot = tdfig, height = 8, width = 11, unit = "in")
+ggsave("figures/figure4_topDown.png", plot = tdfig, height = 8, width = 11, unit = "in")
 
-# 5. network figure ####
-# Replaces everything in 06_makeFigures.R from "# 5. network figure ####"
-# down to (not including) "# 6. caterpillar tables + checks ####".
-# Section 6 needs no change: spec.low and cc.bip keep the same names.
-#
+# 5. network figure (Figure 1) ####
 # Species, families, colors and labels are now looked up by code, so the
-# figure adapts when species enter or leave cats.good. Same look as before.
-
-library(bipartite)
+# figure adapts when species enter or leave cats.good.
 
 cc.bip <- cc %>%
   filter(!treeSpecies %in% c("BERTH", "EUOAL", "CELOR", "RHOSC")) %>%
@@ -431,16 +446,16 @@ plants <- tribble(
   "VIBDE",      1,           1,           "V. dentatum",
   "VIBLE",      1,           1,           "V. lentago",
   "LONMO",      1,           0,           "L. morrowii",
-  "VIBDI",      1,           0,           "V. dillitatum",
+  "VIBDI",      1,           0,           "V. dilatatum",
   "VIBPL",      1,           0,           "V. plicatum",
   "VIBSI",      1,           0,           "V. sieboldii",
-  "AMEXX",      2,           1,           "Amelanchier",
-  "CRAXX",      2,           1,           "Crataegus",
+  "AMEXX",      2,           1,           "Amelanchier spp.",
+  "CRAXX",      2,           1,           "Crataegus spp.",
   "PRUSE",      2,           1,           "P. serotina",
-  "RUBXX",      2,           1,           "Rubus",
-  "MALXX",      2,           0,           "Malus",
+  "RUBXX",      2,           1,           "Rubus spp.",
+  "MALXX",      2,           0,           "Malus spp.",
   "ROSMU",      2,           0,           "R. multiflora",
-  "FRAAM",      3,           1,           "F. americanum",
+  "FRAAM",      3,           1,           "F. americana",
   "LIGOB",      3,           0,           "L. obtusifolium"
 )
 
@@ -469,6 +484,7 @@ cat.info <- tribble(
   "PYRRIS", "e",   "Pyrr. is.",
   "ZALEHO", "e",   "Zale ho.",
   "ZALEXX", "e",   "Zale lu.",
+  "ZANCXX", "e",   "Zanc.",
   "ANTETH", "g",   "Ante. th.",
   "BISTBE", "g",   "Bist. be.",
   "CAMPPE", "g",   "Camp. pe.",
@@ -502,8 +518,7 @@ cat.info <- tribble(
   "MORRCO", "n",   "Morr. co.",
   "MORRLA", "n",   "Morr. la.",
   "ORTHRU", "n",   "Orth.",
-  "PALTAN", "n",   "Palt. an.",
-  "ZANCXX", "n",   "Zanc.",
+  "PALTAN", "e",   "Palt. an.",
   "HETEGU", "not", "Hete. gu.",
   "SCHIBA", "not", "Schi. ba.",
   "SCHIUN", "not", "Schi. un."
@@ -526,22 +541,113 @@ cc.bip <- cc.bip[spec.low$catSpecies, spec.high$treeSpecies]
 row.names(cc.bip) <- spec.low$label
 colnames(cc.bip) <- spec.high$label
 
-# not saved automatically; wrap in png() ... dev.off() to save
-par(font = 3)
+# draw the network ####
+# plotweb can't be turned on its side or take the family bars, so this draws
+# the same thing in ggplot: box heights are the row/column sums of cc.bip,
+# link widths are the cells of cc.bip
+# caterpillars on the left (x = 0), plants on the right (x = 1)
 
-plotweb(cc.bip,
-        method = "normal",
-        col.high = spec.high$color,
-        col.low = spec.low$colors,
-        text.rot = 90,
-        labsize =  1.8,
-        text.high.col="grey99",
-        text.low.col="grey99",
-        bor.col.high="grey99",
-        bor.col.interaction ="grey99",
-        bor.col.low="grey99",
-        ybig = 1.1)
+# top and bottom of each box, stacked from the top (y = 1) down to 0
+# gaps = share of the height that is blank space between boxes
+box_ends <- function(w, gaps) {
+  h <- (1 - gaps) * w/sum(w)
+  top <- 1 - (cumsum(h) - h) - gaps * (seq_along(w) - 1)/(length(w) - 1)
+  data.frame(top = unname(top), bot = unname(top - h))
+}
 
+box.low <- cbind(spec.low, box_ends(rowSums(cc.bip), gaps = .45))
+box.high <- cbind(as.data.frame(spec.high), box_ends(colSums(cc.bip), gaps = .3))
+
+# one four-cornered link per caterpillar x plant combination
+# each box's links are stacked in the order of the boxes on the other side
+links <- expand.grid(low = 1:nrow(cc.bip), high = 1:ncol(cc.bip)) %>%
+  mutate(w = cc.bip[cbind(low, high)]) %>%
+  filter(w > 0) %>%
+  group_by(low) %>%
+  arrange(high, .by_group = T) %>%
+  mutate(h = (box.low$top - box.low$bot)[low] * w/sum(w),
+         low.top = box.low$top[low] - (cumsum(h) - h),
+         low.bot = low.top - h) %>%
+  group_by(high) %>%
+  arrange(low, .by_group = T) %>%
+  mutate(h = (box.high$top - box.high$bot)[high] * w/sum(w),
+         high.top = box.high$top[high] - (cumsum(h) - h),
+         high.bot = high.top - h) %>%
+  ungroup() %>%
+  mutate(id = row_number())
+
+link.poly <- links %>%
+  group_by(id) %>%
+  reframe(x = c(0, 1, 1, 0),
+          y = c(low.top, high.top, high.bot, low.bot))
+
+# family bars: moths on the left, plants on the right (split native/exotic)
+# labels too long for their bar are abbreviated
+fam.names <- c(d = "D.", e = "Erebidae", g = "Geometridae",
+               n = "Noctuidae", not = "Not.")
+
+bar.low <- box.low %>%
+  group_by(catFamily, colors) %>%
+  summarise(top = max(top), bot = min(bot), .groups = "drop") %>%
+  mutate(label = fam.names[catFamily])
+
+bar.high <- box.high %>%
+  group_by(hostFamily, hostNative, color) %>%
+  summarise(top = max(top), bot = min(bot), .groups = "drop") %>%
+  arrange(hostFamily, -hostNative) %>%
+  group_by(hostFamily) %>%
+  # native and exotic bars meet halfway between their boxes
+  mutate(mid = (min(top) + max(bot))/2,
+         bot = ifelse(hostNative == 1, mid, bot),
+         top = ifelse(hostNative == 0, mid, top)) %>%
+  ungroup() %>%
+  mutate(label = ifelse(hostFamily == 3,
+                        ifelse(hostNative == 1, "nat.", "exo."),
+                        ifelse(hostNative == 1, "native", "exotic")))
+
+fam.high <- bar.high %>%
+  group_by(hostFamily) %>%
+  summarise(y = (max(top) + min(bot))/2) %>%
+  mutate(label = c("Caprifoliaceae", "Rosaceae", "Oleaceae")[hostFamily])
+
+# italics for names, but not for "spp."
+box.high <- box.high %>%
+  mutate(rich = ifelse(grepl(" spp.", label, fixed = T),
+                       paste0("*", sub(" spp.", "", label, fixed = T), "* spp."),
+                       paste0("*", label, "*")))
+
+netfig <- ggplot() +
+  geom_polygon(data = link.poly, aes(x = x, y = y, group = id),
+               fill = "grey80", color = "grey25", linewidth = .2) +
+  # boxes
+  geom_rect(data = box.low, aes(xmin = -.22, xmax = 0, ymin = bot, ymax = top),
+            fill = box.low$colors, color = "grey25", linewidth = .2) +
+  geom_rect(data = box.high, aes(xmin = 1, xmax = 1.22, ymin = bot, ymax = top),
+            fill = box.high$color, color = "grey25", linewidth = .2) +
+  # species names
+  geom_text(data = box.low, aes(x = -.24, y = (top + bot)/2, label = label),
+            hjust = 1, family = "serif", fontface = "italic", size = 4) +
+  geom_richtext(data = box.high, aes(x = 1.23, y = (top + bot)/2, label = rich),
+                hjust = 0, family = "serif", size = 4.5,
+                fill = NA, label.color = NA) +
+  # family bars
+  geom_rect(data = bar.low, aes(xmin = -.62, xmax = -.59, ymin = bot, ymax = top),
+            fill = bar.low$colors, color = "grey25", linewidth = .2) +
+  geom_text(data = bar.low, aes(x = -.68, y = (top + bot)/2, label = label),
+            angle = 90, family = "serif", size = 5.5) +
+  geom_rect(data = bar.high, aes(xmin = 1.74, xmax = 1.77, ymin = bot, ymax = top),
+            fill = bar.high$color, color = "grey25", linewidth = .2) +
+  geom_text(data = bar.high, aes(x = 1.83, y = (top + bot)/2, label = label),
+            angle = 270, family = "serif", size = 5) +
+  geom_text(data = fam.high, aes(x = 1.97, y = y, label = label),
+            angle = 270, family = "serif", size = 5.5) +
+  scale_x_continuous(limits = c(-.74, 2.03), expand = c(0, 0)) +
+  scale_y_continuous(expand = c(.01, .01)) +
+  theme_void()
+
+netfig
+
+ggsave("figures/figure1_network.png", plot = netfig, height = 10, width = 8.5, unit = "in", bg = "white")
 
 # 6. caterpillar tables + checks ####
 
@@ -647,7 +753,7 @@ write.csv(as.data.frame(table(cc$catSpecies, cc$hostNative)) %>%
 #   theme_tufte() +
 #   ylab("Proportion of decoys attacked\n") +
 #   xlab("\nVegetation provenance") +
-#   scale_x_continuous(breaks = c(-2.25, -.5, 1.25),
+#   scale_x_continuous(breaks = eq.clay + c(-1.5, 0, 1.5),
 #                      labels = c("more\nnative", "equal", "more\nexotic")) +
 #   theme(text = element_text(size = 18, color = "white"),
 #         legend.position = "none",
